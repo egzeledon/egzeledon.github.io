@@ -68,6 +68,9 @@
     .tag { margin-left: auto; font-size: .78rem; font-weight: 800; letter-spacing: .04em; }
     .area p { margin: 6px 0 0; font-size: .93rem; }
     .note { color: var(--muted); font-size: .9rem; }
+    .paso { color: var(--ink); font-size: .95rem; margin: 10px 0 0; }
+    .copiado { color: #1F8B4C; font-weight: 700; }
+    #textoResultado { display: none; width: 100%; min-height: 9em; margin-top: 10px; font: inherit; font-size: .9rem; }
     footer { max-width: var(--measure); margin: 0 auto; padding: 0 16px 32px; color: var(--muted); font-size: .9rem; }
     footer a, main a { color: var(--focus); }
     @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
@@ -126,8 +129,10 @@
     <h2 id="headline"></h2>
     <p id="summary"></p>
     <div class="grid" id="grid"></div>
-    <p class="note">Este test es una orientación rápida. El diagnóstico revisa tus números reales: cuánto ganaste de verdad, por dónde se escapa el dinero y 3 acciones para esa misma semana.</p>
+    <p class="note">Este test es una orientación rápida.</p>
     <a class="btn btn-wa" id="cta" href="#" target="_blank" rel="noopener">Pide tu diagnóstico gratis</a>
+    <p class="paso" id="paso">Al tocar el botón, tu resultado se copia y se abre mi WhatsApp. Ahí mantén presionado donde se escribe, toca Pegar y envíalo. Solo me llega si tú lo envías.</p>
+    <textarea id="textoResultado" readonly aria-label="Tu resultado para copiar"></textarea>
     <p class="note" style="margin-top:14px">Son solo 5 diagnósticos gratis. Tus datos son confidenciales: uso inteligencia artificial solo con tu aceptación por escrito, y siempre sin nombres.</p>
   </section>
 </main>
@@ -135,9 +140,8 @@
   Ernesto J. Gonzalez Zeledón, analista de datos financieros · <a href="https://egzeledon.github.io/">Mi trabajo</a> · <a href="https://www.linkedin.com/in/egzeledon" rel="noopener">LinkedIn</a>
 </footer>
 <script>
-  // Contacto del botón: WhatsApp si hay número (solo dígitos, con el 1 de EE. UU.); si no, el correo.
-  const WHATSAPP = "";  // 31/10: por ahora sin WhatsApp en la página pública (decisión de Ernesto); el botón usa el correo.
-  const EMAIL = "gesgi2021@gmail.com";
+  // Contacto del botón: enlace corto de WhatsApp Business (sin número). El resultado completo se copia para pegarlo en el chat.
+  const ENLACE_WA = "https://wa.me/message/SKSU5NAKQUZLL1";
 
   const COLOR = { g: ["VERDE", "var(--green)", "var(--green-text)"], y: ["AMARILLO", "var(--yellow)", "var(--yellow-text)"], r: ["ROJO", "var(--red)", "var(--red-text)"] };
   const rank = { g: 0, y: 1, r: 2 };
@@ -177,10 +181,25 @@
     else { headline = "¡Tu negocio está en verde!"; summary = "Excelente. Con el diagnóstico lo confirmas con tus números reales y ves qué más puedes mejorar."; color = "verde"; }
     document.getElementById("headline").textContent = headline;
     document.getElementById("summary").textContent = summary;
-    const msg = `Hola Ernesto, hice el test del semáforo y mi negocio salió en ${color}. Quiero mi diagnóstico gratis.`;
+    const corto = { q1: "¿Cuánto ganaste el mes pasado?", q2: "¿Qué te deja más ganancia y qué te hace perder?", q3: "¿Cuánto te deben tus clientes y desde cuándo?", q4: "¿Te alcanzaría para pagar a tus proveedores?", q5: "¿Comparas tus números con el banco?", q6: "¿Cuánto tardas en saber cómo te fue la semana?" };
+    const emoji = { g: "🟢", y: "🟡", r: "🔴" };
+    const lineasAreas = Object.keys(res).map((k) => `${emoji[res[k]]} ${names[k]}: ${COLOR[res[k]][0].toLowerCase()}`);
+    const lineasResp = ["q1", "q2", "q3", "q4", "q5", "q6"].map((q, i) => `${i + 1}. ${corto[q]} ${document.querySelector(`input[name="${q}"]:checked`).parentElement.textContent.trim()}`);
+    const texto = `\n\nHice el test del semáforo. ${headline}${/[.!?]$/.test(headline) ? "" : "."}\n${lineasAreas.join("\n")}\n\nMis respuestas:\n${lineasResp.join("\n")}`;
     const cta = document.getElementById("cta");
-    if (WHATSAPP) { cta.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`; cta.textContent = "Pide tu diagnóstico gratis por WhatsApp"; }
-    else { cta.href = `mailto:${EMAIL}?subject=${encodeURIComponent("Quiero mi diagnóstico gratis")}&body=${encodeURIComponent(msg)}`; cta.textContent = "Pide tu diagnóstico gratis por correo"; cta.style.background = "var(--ink)"; }
+    cta.href = ENLACE_WA;
+    cta.textContent = "Pide tu diagnóstico gratis por WhatsApp";
+    const caja = document.getElementById("textoResultado");
+    caja.value = texto.trim();
+    cta.onclick = () => {
+      const paso = document.getElementById("paso");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(
+          () => { paso.innerHTML = '<span class="copiado">Tu resultado ya está copiado.</span> En WhatsApp, mantén presionado donde se escribe, toca Pegar y envíalo.'; },
+          () => { caja.style.display = "block"; paso.textContent = "No se pudo copiar solo: copia el texto de abajo y pégalo en el chat de WhatsApp."; }
+        );
+      } else { caja.style.display = "block"; paso.textContent = "Copia el texto de abajo y pégalo en el chat de WhatsApp."; }
+    };
     const r = document.getElementById("result");
     r.style.display = "block";
     r.scrollIntoView({ behavior: "smooth", block: "start" });
